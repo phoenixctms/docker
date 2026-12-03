@@ -126,7 +126,9 @@ Open http://localhost:3000 (or `PHOENIX_SIGNUP_HTTP_PORT`). There is no browser 
 
 Set `PHOENIX_SIGNUP=false` and remove the `COMPOSE_PROFILES=signup` line from `.env` to leave Signup and Redis stopped. The installer keeps that line matched to `PHOENIX_SIGNUP`.
 
-Signup calls the ctsms REST API as `my_department_signup_en`, `my_department_signup_de`, and `my_department_signup_es` (password equals the username). `config.cfg` in the container is pointed at Redis and `my_department_cron`. The cron password is the random value `db-init` writes to `/credentials/login.txt`. Signup waits until that init has finished.
+Signup calls the ctsms REST API as `my_department_signup_en`, `my_department_signup_de`, and `my_department_signup_es` (password equals the username). `config.cfg` in the container is pointed at Redis. Signup waits until `db-init` has finished.
+
+Signup also fetches its settings saved in ctsms (Site module, *Signup settings* tab) by its signup instance name, `PHOENIX_SIGNUP_INSTANCE_NAME` (default `signup`), and lays them over its `settings.yml`. Values like `secret:signup/<name>` in its config files are read from the `secrets` volume (mounted read-only).
 
 ## Environment variables
 
@@ -146,6 +148,7 @@ See [`.env.example`](.env.example). Important ones:
 | `PHOENIX_OPS_DATA` | `false` | Load OPS on first init only |
 | `PHOENIX_ASP_DATA` | `false` | Load the ASP register on first init only |
 | `PHOENIX_PUBLIC_URL` | `http://localhost:8888` | Printed login URL and Signup link back to the UI |
+| `PHOENIX_SIGNUP_INSTANCE_NAME` | `signup` | Name of this Signup in ctsms (Site module, *Signup settings* tab); its settings there are laid over `settings.yml` |
 | `PHOENIX_SIGNUP` | `true` | Start Signup and Redis with `docker compose up` |
 | `PHOENIX_SIGNUP_HTTP_PORT` | `3000` | Host port for Signup |
 | `PHOENIX_CTSMS_IMAGE` | `phoenixctms/ctsms:latest` | Override the Java image (e.g. GHCR) |

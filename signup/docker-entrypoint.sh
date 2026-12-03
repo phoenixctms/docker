@@ -5,6 +5,7 @@ set -euo pipefail
 : "${PHOENIX_REDIS_PORT:=6379}"
 : "${PHOENIX_CTSMS_HTTP:=http://ctsms:8080}"
 : "${PHOENIX_PUBLIC_URL:=http://localhost:8888}"
+: "${PHOENIX_SIGNUP_INSTANCE_NAME:=signup}"
 
 PHOENIX_CTSMS_HTTP="${PHOENIX_CTSMS_HTTP%/}"
 SIGNUP_DIR=/ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup
@@ -35,21 +36,17 @@ set_cfg() {
 }
 
 set_cfg ctsmsrestapi_uri "${PHOENIX_CTSMS_HTTP}/rest"
-set_cfg ctsmsrestapi_username "my_department_cron"
+# no REST API user: Signup fetches its settings from ctsms with the default site of settings.yml (its signup users have
+# PROBAND_SIGNUP; the cron user has no permission for that)
+set_cfg ctsmsrestapi_username ""
+set_cfg ctsmsrestapi_password ""
 set_cfg ctsmsrestapi_realm "api"
 set_cfg screenloglevel "INFO"
 
 if [ ! -f "$CRED" ]; then
-  echo "Missing ${CRED}. db-init must finish and write the cron password before Signup starts." >&2
+  echo "Missing ${CRED}. db-init must finish before Signup starts." >&2
   exit 1
 fi
-
-CRON_PASSWORD="$(sed -n 's/^Cron user password (my_department_cron): //p' "$CRED" | head -n 1 | tr -d '\r')"
-if [ -z "$CRON_PASSWORD" ]; then
-  echo "Cron user password (my_department_cron) not found in ${CRED}." >&2
-  exit 1
-fi
-set_cfg ctsmsrestapi_password "$CRON_PASSWORD"
 
 REDIS_SERVER="${PHOENIX_REDIS_HOST}:${PHOENIX_REDIS_PORT}" perl -i -pe '
   if (/^(\s*)sock:/) { $_ = "$1server: \"$ENV{REDIS_SERVER}\"\n"; }
@@ -61,6 +58,7 @@ tmp="$(mktemp)"
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in
     ctsms_base_uri:*) printf "ctsms_base_uri: '%s'\n" "$PHOENIX_PUBLIC_URL" ;;
+    signup_instance_name:*) printf "signup_instance_name: '%s'\n" "$PHOENIX_SIGNUP_INSTANCE_NAME" ;;
     *) printf '%s\n' "$line" ;;
   esac
 done < "$SETTINGS" > "$tmp"

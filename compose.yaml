@@ -143,10 +143,15 @@ services:
       PHOENIX_REDIS_PORT: 6379
       PHOENIX_CTSMS_HTTP: http://ctsms:8080
       PHOENIX_PUBLIC_URL: ${PHOENIX_PUBLIC_URL:-http://localhost:8888}
+      # the name of this Signup in ctsms (site module, signup settings tab), whose settings it fetches
+      PHOENIX_SIGNUP_INSTANCE_NAME: ${PHOENIX_SIGNUP_INSTANCE_NAME:-signup}
+      # secret:<name> values in the Signup config files (e.g. signup/<name>)
+      CTSMS_SECRETS: /ctsms/secrets
     volumes:
       - external_files:/ctsms/external_files
       - bulk_output:/ctsms/bulk_processor/output
       - credentials:/credentials:ro
+      - secrets:/ctsms/secrets:ro
     ports:
       - "${PHOENIX_CTSMS_BIND_ADDRESS:-127.0.0.1}:${PHOENIX_SIGNUP_HTTP_PORT:-3000}:3000"
     healthcheck:
