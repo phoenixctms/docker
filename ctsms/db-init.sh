@@ -251,7 +251,7 @@ CRON_PASSWORD="$(rand_string 'a-zA-Z0-9' 16)"
 # saved before anything can fail, so a later start (which skips the user creation) still has them:
 mkdir -p "$(dirname "$CRED_FILE")" "$(dirname "$MARKER")"
 {
-  echo "Phoenix CTMS initial setup credentials."
+  echo "Phoenix CTMS initial setup complete."
   echo "URL: ${PHOENIX_PUBLIC_URL}"
   echo "Username: phoenix"
   echo "Password: ${USER_PASSWORD}"
