@@ -224,6 +224,17 @@ ensure_signup_users "$DEPARTMENT_PASSWORD"
 run_dbtool -cu -dlk my_department -dp "$DEPARTMENT_PASSWORD" -u "my_department_cron" -p "$CRON_PASSWORD" \
   -pp "INVENTORY_MASTER_ALL_DEPARTMENTS,STAFF_MASTER_ALL_DEPARTMENTS,COURSE_MASTER_ALL_DEPARTMENTS,TRIAL_MASTER_ALL_DEPARTMENTS,PROBAND_MASTER_ALL_DEPARTMENTS,USER_ALL_DEPARTMENTS,INPUT_FIELD_MASTER,MASS_MAIL_MASTER_ALL_DEPARTMENTS,INVENTORY_MASTER_SEARCH,STAFF_MASTER_SEARCH,COURSE_MASTER_SEARCH,TRIAL_MASTER_SEARCH,PROBAND_MASTER_SEARCH,USER_MASTER_SEARCH,INPUT_FIELD_MASTER_SEARCH,MASS_MAIL_MASTER_SEARCH"
 
+# config-default install/sql again, now that users exist: e.g. the site names (L10N_TEXT), whose first revision needs a user as its author.
+# The files only insert what is missing, so the earlier run in db-migrate.sh does not matter.
+if [ -d /ctsms/install/sql ]; then
+  for sql in /ctsms/install/sql/*.sql; do
+    if [ -f "$sql" ]; then
+      echo "Applying $sql ..."
+      psql -h "$PHOENIX_DBSERVER" -p "$PHOENIX_DBPORT" -U "$PHOENIX_DBUSER" -d "$PHOENIX_DBNAME" -v ON_ERROR_STOP=1 -f "$sql"
+    fi
+  done
+fi
+
 if [ "$PHOENIX_DEMO_DATA" = "true" ] || [ "$PHOENIX_DEMO_DATA" = "1" ]; then
   echo "Loading demo data..."
   run_dbtool --load_demo_data || run_dbtool -ldd -f || true
