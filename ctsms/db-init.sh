@@ -103,11 +103,45 @@ append_signup_credentials() {
   done
 }
 
+cron_password_from_credentials() {
+  if [ ! -f "$CRED_FILE" ]; then
+    return 0
+  fi
+  sed -n 's/^Cron user password (my_department_cron): //p' "$CRED_FILE" | head -n 1 | tr -d '\r'
+}
+
+# The steps after the users exist run on every start and can be repeated, so an installation created before them, or a
+# first run that stopped in between, gets them too:
+# - the JWT of the cron user as secret (volume secrets), for the job dispatcher (dbtool -rwj -asd cron) and -as logins;
+# - config-default install/sql (e.g. the site names and the site jobs, which need a user as their author).
+post_user_steps() {
+  local cron_password
+  if [ ! -f "${CTSMS_SECRETS:-/ctsms/secrets}/cron/my_department" ]; then
+    cron_password="$(cron_password_from_credentials)"
+    if [ -n "$cron_password" ]; then
+      run_dbtool -cjwt cron/my_department -u "my_department_cron" -p "$cron_password"
+    else
+      echo "The cron user's JWT is missing and the cron password is not in ${CRED_FILE}: run dbtool -cjwt cron/my_department -u my_department_cron" >&2
+    fi
+  fi
+  # config-default install/sql again, now that users exist: e.g. the site names (L10N_TEXT), whose first revision needs a user as its author.
+  # The files only insert what is missing, so the earlier run in db-migrate.sh does not matter.
+  if [ -d /ctsms/install/sql ]; then
+    for sql in /ctsms/install/sql/*.sql; do
+      if [ -f "$sql" ]; then
+        echo "Applying $sql ..."
+        psql -h "$PHOENIX_DBSERVER" -p "$PHOENIX_DBPORT" -U "$PHOENIX_DBUSER" -d "$PHOENIX_DBNAME" -v ON_ERROR_STOP=1 -f "$sql"
+      fi
+    done
+  fi
+}
+
 if [ -f "$MARKER" ] || phoenix_user_exists; then
   echo "Init already completed previously."
   print_credentials_if_present
   ensure_signup_users "$(department_passphrase_from_credentials)"
   append_signup_credentials
+  post_user_steps
   exit 0
 fi
 
@@ -214,6 +248,20 @@ DEPARTMENT_PASSWORD="$(rand_string 'a-zA-Z0-9' 32)"
 USER_PASSWORD="$(rand_string 'a-zA-Z0-9' 16)"
 CRON_PASSWORD="$(rand_string 'a-zA-Z0-9' 16)"
 
+# saved before anything can fail, so a later start (which skips the user creation) still has them:
+mkdir -p "$(dirname "$CRED_FILE")" "$(dirname "$MARKER")"
+{
+  echo "Phoenix CTMS initial setup credentials."
+  echo "URL: ${PHOENIX_PUBLIC_URL}"
+  echo "Username: phoenix"
+  echo "Password: ${USER_PASSWORD}"
+  echo "Department passphrase (my_department): ${DEPARTMENT_PASSWORD}"
+  echo "Cron user password (my_department_cron): ${CRON_PASSWORD}"
+  echo "Signup service user (en): my_department_signup_en / my_department_signup_en"
+  echo "Signup service user (de): my_department_signup_de / my_department_signup_de"
+  echo "Signup service user (es): my_department_signup_es / my_department_signup_es"
+} | tee "$CRED_FILE"
+
 run_dbtool -cd -dlk my_department -dp "$DEPARTMENT_PASSWORD"
 run_dbtool -cu -dlk my_department -dp "$DEPARTMENT_PASSWORD" -u "phoenix" -p "$USER_PASSWORD" \
   -pp "INVENTORY_MASTER_ALL_DEPARTMENTS,STAFF_MASTER_ALL_DEPARTMENTS,COURSE_MASTER_ALL_DEPARTMENTS,TRIAL_MASTER_ALL_DEPARTMENTS,PROBAND_MASTER_ALL_DEPARTMENTS,USER_ALL_DEPARTMENTS,INPUT_FIELD_MASTER,MASS_MAIL_MASTER_ALL_DEPARTMENTS,INVENTORY_MASTER_SEARCH,STAFF_MASTER_SEARCH,COURSE_MASTER_SEARCH,TRIAL_MASTER_SEARCH,PROBAND_MASTER_SEARCH,USER_MASTER_SEARCH,INPUT_FIELD_MASTER_SEARCH,MASS_MAIL_MASTER_SEARCH"
@@ -224,19 +272,7 @@ ensure_signup_users "$DEPARTMENT_PASSWORD"
 # the cron user runs the site jobs (e.g. the weekly duplicate detection) and needs its site profile for them:
 run_dbtool -cu -dlk my_department -dp "$DEPARTMENT_PASSWORD" -u "my_department_cron" -p "$CRON_PASSWORD" \
   -pp "INVENTORY_MASTER_ALL_DEPARTMENTS,STAFF_MASTER_ALL_DEPARTMENTS,COURSE_MASTER_ALL_DEPARTMENTS,TRIAL_MASTER_ALL_DEPARTMENTS,PROBAND_MASTER_ALL_DEPARTMENTS,USER_ALL_DEPARTMENTS,INPUT_FIELD_MASTER,MASS_MAIL_MASTER_ALL_DEPARTMENTS,INVENTORY_MASTER_SEARCH,STAFF_MASTER_SEARCH,COURSE_MASTER_SEARCH,TRIAL_MASTER_SEARCH,PROBAND_MASTER_SEARCH,USER_MASTER_SEARCH,INPUT_FIELD_MASTER_SEARCH,MASS_MAIL_MASTER_SEARCH,DEPARTMENT_USER_DEPARTMENT"
-# the JWT of the cron user as secret (volume secrets), for the job dispatcher (dbtool -rwj -asd cron) and -as logins:
-run_dbtool -cjwt cron/my_department -u "my_department_cron" -p "$CRON_PASSWORD"
-
-# config-default install/sql again, now that users exist: e.g. the site names (L10N_TEXT), whose first revision needs a user as its author.
-# The files only insert what is missing, so the earlier run in db-migrate.sh does not matter.
-if [ -d /ctsms/install/sql ]; then
-  for sql in /ctsms/install/sql/*.sql; do
-    if [ -f "$sql" ]; then
-      echo "Applying $sql ..."
-      psql -h "$PHOENIX_DBSERVER" -p "$PHOENIX_DBPORT" -U "$PHOENIX_DBUSER" -d "$PHOENIX_DBNAME" -v ON_ERROR_STOP=1 -f "$sql"
-    fi
-  done
-fi
+post_user_steps
 
 if [ "$PHOENIX_DEMO_DATA" = "true" ] || [ "$PHOENIX_DEMO_DATA" = "1" ]; then
   echo "Loading demo data..."
@@ -245,18 +281,6 @@ fi
 
 clear_ctsms_caches
 
-mkdir -p "$(dirname "$CRED_FILE")" "$(dirname "$MARKER")"
-{
-  echo "Phoenix CTMS initial setup complete."
-  echo "URL: ${PHOENIX_PUBLIC_URL}"
-  echo "Username: phoenix"
-  echo "Password: ${USER_PASSWORD}"
-  echo "Department passphrase (my_department): ${DEPARTMENT_PASSWORD}"
-  echo "Cron user password (my_department_cron): ${CRON_PASSWORD}"
-  echo "Signup service user (en): my_department_signup_en / my_department_signup_en"
-  echo "Signup service user (de): my_department_signup_de / my_department_signup_de"
-  echo "Signup service user (es): my_department_signup_es / my_department_signup_es"
-} | tee "$CRED_FILE"
 
 touch "$MARKER"
 echo "Init finished. Credentials written to ${CRED_FILE}"
