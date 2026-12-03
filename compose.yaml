@@ -78,6 +78,7 @@ services:
     volumes:
       - external_files:/ctsms/external_files
       - credentials:/credentials
+      - secrets:/ctsms/secrets
       - bulk_output:/ctsms/bulk_processor/output
     ports:
       - "${PHOENIX_CTSMS_BIND_ADDRESS:-127.0.0.1}:${PHOENIX_CTSMS_HTTP_PORT:-8888}:8080"
@@ -119,6 +120,7 @@ services:
     volumes:
       - external_files:/ctsms/external_files
       - credentials:/credentials
+      - secrets:/ctsms/secrets
     entrypoint: ["/usr/local/bin/db-init.sh"]
     restart: "no"
 
@@ -159,3 +161,4 @@ volumes:
   external_files:
   credentials:
   bulk_output:
+  secrets:

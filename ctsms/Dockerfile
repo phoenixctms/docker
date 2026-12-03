@@ -65,6 +65,7 @@ ARG BULK_TAG
 ENV DEBIAN_FRONTEND=noninteractive \
     CTSMS_PROPERTIES=/ctsms/properties \
     CTSMS_JAVA=/ctsms/java \
+    CTSMS_SECRETS=/ctsms/secrets \
     CATALINA_HOME=/usr/local/tomcat \
     CATALINA_BASE=/usr/local/tomcat
 
@@ -140,7 +141,8 @@ RUN apt-get update \
  && apt-get autoremove -y --purge \
  && rm -rf /var/lib/apt/lists/* \
  && rm -rf "${CATALINA_BASE}/webapps/*" \
- && mkdir -p /ctsms/external_files /ctsms/master_data /ctsms/db /credentials /ctsms/bulk_processor/output
+ && mkdir -p /ctsms/external_files /ctsms/master_data /ctsms/db /credentials /ctsms/bulk_processor/output /ctsms/secrets/cron \
+ && chmod 750 /ctsms/secrets && chmod 700 /ctsms/secrets/cron
 
 # Application WAR
 COPY --from=migrate /wars/ROOT.war ${CATALINA_BASE}/webapps/ROOT.war
