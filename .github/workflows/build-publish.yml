@@ -176,3 +176,12 @@ jobs:
           echo "HTTP $code"
           echo "$code" | grep -Eq '200|302|401|403'
           docker compose down -v
+
+      - name: Compose logs (on failure)
+        if: failure()
+        env:
+          PHOENIX_CTSMS_IMAGE: ${{ env.CTSMS_IMAGE }}@${{ needs.build-ctsms.outputs.image_digest }}
+        run: |
+          docker compose ps -a || true
+          docker compose logs --no-color db db-migrate ctsms db-init || true
+          docker compose down -v || true

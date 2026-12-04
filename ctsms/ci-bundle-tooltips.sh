@@ -13,6 +13,13 @@ mkdir -p "$out"
 find "$out" -name '*.png' -delete
 
 cleanup() {
+  status=$?
+  if [ "$status" != "0" ]; then
+    # the containers are removed below, so their output is printed first (e.g. the SQL error of db-migrate)
+    echo "failed with exit code $status, container logs:" >&2
+    docker compose ps -a || true
+    docker compose logs --no-color db db-migrate ctsms db-init || true
+  fi
   docker compose down -v || true
 }
 trap cleanup EXIT
