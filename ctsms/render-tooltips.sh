@@ -5,7 +5,8 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update
-apt-get install -y --no-install-recommends libgraphviz-perl fonts-urw-base35
+# fonts for all languages of the diagrams: Noto (e.g. Arabic, Devanagari), droid fallback (CJK)
+apt-get install -y --no-install-recommends libgraphviz-perl fonts-urw-base35 fonts-noto-core fonts-droid-fallback
 rm -rf /var/lib/apt/lists/*
 
 /usr/local/bin/set-properties.sh
@@ -27,43 +28,37 @@ perms="INVENTORY_VIEW_USER_DEPARTMENT,STAFF_DETAIL_IDENTITY,COURSE_VIEW_USER_DEP
 export PGPASSWORD="${PHOENIX_DBPASS:-ctsms}"
 render_dir=/ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/Render
 
-# Published tooltip images are English and German only.
-cfgs=("$render_dir/config.cfg" "$render_dir/config_de.cfg")
-for cfg in "${cfgs[@]}"; do
-  if [ ! -f "$cfg" ]; then
-    echo "Missing render config: ${cfg}" >&2
-    exit 1
-  fi
-  sed -r -i 's|http://127\.0\.0\.1:8080/rest|http://ctsms:8080/rest|' "$cfg"
-  user="$(sed -n 's/^ctsmsrestapi_username = //p' "$cfg" | head -n 1 | tr -d '\r')"
-  case "$user" in
-    my_department_signup_en|my_department_signup_de) ;;
-    *)
-      echo "Unexpected REST user '${user}' in ${cfg}" >&2
-      exit 1
-      ;;
-  esac
-  lang="${user#my_department_signup_}"
-  count="$(psql -h "${PHOENIX_DBSERVER:-db}" -p "${PHOENIX_DBPORT:-5432}" -U "${PHOENIX_DBUSER:-ctsms}" -d "${PHOENIX_DBNAME:-ctsms}" -Atc \
-    "SELECT COUNT(*) FROM users WHERE name = '${user}';")"
-  if [ "${count:-0}" = "0" ]; then
-    echo "Creating signup user ${user}..."
-    /ctsms/dbtool.sh -cu -dlk my_department -dp "$dept" \
-      -u "$user" -p "$user" -ul "$lang" -pp "$perms"
-  fi
-done
+# One REST user renders all languages: each settings_xx.cfg sets its locale,
+# sent as Accept-Language (the names come in that language, not the user's).
+cfg="$render_dir/config.cfg"
+if [ ! -f "$cfg" ]; then
+  echo "Missing render config: ${cfg}" >&2
+  exit 1
+fi
+sed -r -i 's|http://127\.0\.0\.1:8080/rest|http://ctsms:8080/rest|' "$cfg"
+user="$(sed -n 's/^ctsmsrestapi_username = //p' "$cfg" | head -n 1 | tr -d '\r')"
+if [ "$user" != "my_department_signup_en" ]; then
+  echo "Unexpected REST user '${user}' in ${cfg}" >&2
+  exit 1
+fi
+count="$(psql -h "${PHOENIX_DBSERVER:-db}" -p "${PHOENIX_DBPORT:-5432}" -U "${PHOENIX_DBUSER:-ctsms}" -d "${PHOENIX_DBNAME:-ctsms}" -Atc \
+  "SELECT COUNT(*) FROM users WHERE name = '${user}';")"
+if [ "${count:-0}" = "0" ]; then
+  echo "Creating signup user ${user}..."
+  /ctsms/dbtool.sh -cu -dlk my_department -dp "$dept" \
+    -u "$user" -p "$user" -ul en -pp "$perms"
+fi
 
 cd "$render_dir"
-render_script="$(mktemp)"
-grep -E -- '--config=config\.cfg |--config=config_de\.cfg ' ./render.sh > "$render_script"
-bash "$render_script"
+bash ./render.sh
 
+# one image per language (settings*.cfg without the .debug variants) must exist
 missing=0
-for cfg in "${cfgs[@]}"; do
-  settings="${cfg/config/settings}"
+for settings in settings.cfg settings_*.cfg; do
+  case "$settings" in *.debug.cfg) continue ;; esac
   png="$(sed -n 's/^trialstatustype_filename = //p' "$settings" | head -n 1 | tr -d '\r')"
   if [ -z "$png" ] || [ ! -s "$png" ]; then
-    echo "Missing tooltip image for ${cfg}: ${png:-trialstatustype_filename}" >&2
+    echo "Missing tooltip image for ${settings}: ${png:-trialstatustype_filename}" >&2
     missing=1
   fi
 done
