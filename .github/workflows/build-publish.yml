@@ -57,12 +57,19 @@ jobs:
             fi
             echo "$sha"
           }
+          # resolve all first: a failed assignment stops the step (set -e) before any output is written
+          # (inside echo "x=$(resolve ...)" a failure would go unnoticed and give an empty ref)
+          ctsms="$(resolve ctsms "$CTSMS_REF")"
+          config="$(resolve config-default master)"
+          master_data="$(resolve master-data master)"
+          bulk="$(resolve bulk-processor master)"
+          install_debian="$(resolve install-debian master)"
           {
-            echo "ctsms=$(resolve ctsms "$CTSMS_REF")"
-            echo "config=$(resolve config-default master)"
-            echo "master_data=$(resolve master-data master)"
-            echo "bulk=$(resolve bulk-processor master)"
-            echo "install_debian=$(resolve install-debian master)"
+            echo "ctsms=${ctsms}"
+            echo "config=${config}"
+            echo "master_data=${master_data}"
+            echo "bulk=${bulk}"
+            echo "install_debian=${install_debian}"
           } | tee -a "$GITHUB_OUTPUT"
 
   build-ctsms:
