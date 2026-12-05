@@ -29,20 +29,8 @@ docker compose up -d --no-build db-migrate
 docker compose up -d --no-build ctsms
 docker compose up -d --no-build db-init
 
-initialized=0
-for i in $(seq 1 120); do
-  if docker compose logs db-init 2>/dev/null | grep -q 'Username: phoenix'; then
-    initialized=1
-    break
-  fi
-  echo "waiting for init... ($i)"
-  sleep 10
-done
-docker compose logs db-init | tee /tmp/phoenix-db-init.log
-if [ "$initialized" != "1" ]; then
-  echo "db-init did not finish" >&2
-  exit 1
-fi
+# until db-init has exited: render-tooltips.sh creates the Signup users if they are missing, and db-init creates them too
+bash ctsms/ci-wait-db-init.sh 1200 /tmp/phoenix-db-init.log
 
 docker run --rm \
   --network phoenixctms_default \
