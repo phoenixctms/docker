@@ -41,6 +41,7 @@ services:
         CONFIG_TAG: ${PHOENIX_CONFIG_TAG:-master}
         MASTER_DATA_TAG: ${PHOENIX_MASTER_DATA_TAG:-master}
         BULK_TAG: ${PHOENIX_BULK_TAG:-master}
+        INSTALL_DEBIAN_TAG: ${PHOENIX_INSTALL_DEBIAN_TAG:-master}
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +64,7 @@ services:
         CONFIG_TAG: ${PHOENIX_CONFIG_TAG:-master}
         MASTER_DATA_TAG: ${PHOENIX_MASTER_DATA_TAG:-master}
         BULK_TAG: ${PHOENIX_BULK_TAG:-master}
+        INSTALL_DEBIAN_TAG: ${PHOENIX_INSTALL_DEBIAN_TAG:-master}
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -98,6 +100,7 @@ services:
         CONFIG_TAG: ${PHOENIX_CONFIG_TAG:-master}
         MASTER_DATA_TAG: ${PHOENIX_MASTER_DATA_TAG:-master}
         BULK_TAG: ${PHOENIX_BULK_TAG:-master}
+        INSTALL_DEBIAN_TAG: ${PHOENIX_INSTALL_DEBIAN_TAG:-master}
     depends_on:
       ctsms:
         condition: service_healthy
@@ -132,6 +135,7 @@ services:
       context: ./signup
       args:
         BULK_TAG: ${PHOENIX_BULK_TAG:-master}
+        INSTALL_DEBIAN_TAG: ${PHOENIX_INSTALL_DEBIAN_TAG:-master}
         CONFIG_TAG: ${PHOENIX_CONFIG_TAG:-master}
     depends_on:
       db-init:

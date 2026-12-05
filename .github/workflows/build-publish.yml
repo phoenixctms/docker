@@ -23,7 +23,50 @@ env:
   SIGNUP_IMAGE: ghcr.io/${{ github.repository_owner }}/signup
 
 jobs:
+  # The upstream repos are passed as resolved commits, not as "master": the build steps that download them then
+  # change when a branch moves, so the layer cache (type=gha) cannot keep serving an old checkout.
+  refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ctsms: ${{ steps.resolve.outputs.ctsms }}
+      config: ${{ steps.resolve.outputs.config }}
+      master_data: ${{ steps.resolve.outputs.master_data }}
+      bulk: ${{ steps.resolve.outputs.bulk }}
+      install_debian: ${{ steps.resolve.outputs.install_debian }}
+    steps:
+      - name: Resolve upstream commits
+        id: resolve
+        env:
+          CTSMS_REF: ${{ github.event.inputs.ctsms_tag || 'master' }}
+        run: |
+          set -euo pipefail
+          # branch, tag (annotated tags peeled) or commit -> commit
+          resolve() {
+            local repo="$1" ref="$2" sha
+            if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "$ref"
+              return
+            fi
+            sha="$(git ls-remote "https://github.com/phoenixctms/${repo}.git" "refs/heads/${ref}" "refs/tags/${ref}" "refs/tags/${ref}^{}" \
+              | awk '$2 ~ /^refs\/heads\// { h = $1 } $2 ~ /\^\{\}$/ { p = $1 } $2 !~ /\^\{\}$/ && $2 ~ /^refs\/tags\// { t = $1 }
+                     END { print (h != "" ? h : (p != "" ? p : t)) }')"
+            if [ -z "$sha" ]; then
+              echo "${repo}: ref ${ref} not found" >&2
+              return 1
+            fi
+            echo "$sha"
+          }
+          {
+            echo "ctsms=$(resolve ctsms "$CTSMS_REF")"
+            echo "config=$(resolve config-default master)"
+            echo "master_data=$(resolve master-data master)"
+            echo "bulk=$(resolve bulk-processor master)"
+            echo "install_debian=$(resolve install-debian master)"
+          } | tee -a "$GITHUB_OUTPUT"
+
   build-ctsms:
+    needs: [refs]
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -63,10 +106,11 @@ jobs:
           tags: phoenixctms-ctsms:ci
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            CTSMS_TAG=${{ github.event.inputs.ctsms_tag || 'master' }}
-            CONFIG_TAG=master
-            MASTER_DATA_TAG=master
-            BULK_TAG=master
+            CTSMS_TAG=${{ needs.refs.outputs.ctsms }}
+            CONFIG_TAG=${{ needs.refs.outputs.config }}
+            MASTER_DATA_TAG=${{ needs.refs.outputs.master_data }}
+            BULK_TAG=${{ needs.refs.outputs.bulk }}
+            INSTALL_DEBIAN_TAG=${{ needs.refs.outputs.install_debian }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -97,6 +141,7 @@ jobs:
       image_digest: ${{ steps.publish.outputs.digest || steps.build.outputs.digest }}
 
   build-signup:
+    needs: [refs]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -132,8 +177,9 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            BULK_TAG=master
-            CONFIG_TAG=master
+            BULK_TAG=${{ needs.refs.outputs.bulk }}
+            CONFIG_TAG=${{ needs.refs.outputs.config }}
+            INSTALL_DEBIAN_TAG=${{ needs.refs.outputs.install_debian }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

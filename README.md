@@ -98,8 +98,10 @@ docker logs "$init_id" 2>&1 | sed -n '/Phoenix CTMS initial setup complete\./,$p
 Build args (optional):
 
 ```bash
-PHOENIX_CTSMS_TAG=master PHOENIX_CONFIG_TAG=master PHOENIX_MASTER_DATA_TAG=master PHOENIX_BULK_TAG=master docker compose build
+PHOENIX_CTSMS_TAG=master PHOENIX_CONFIG_TAG=master PHOENIX_MASTER_DATA_TAG=master PHOENIX_BULK_TAG=master PHOENIX_INSTALL_DEBIAN_TAG=master docker compose build
 ```
+
+A tag can be a branch, a tag or a commit. A rebuild with a branch name reuses Docker's cached download of that branch; pass the commit (or `--no-cache`) to get its current state. The CI passes the commits it resolved for each repo.
 
 ## Useful commands
 

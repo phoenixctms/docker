@@ -2,11 +2,13 @@
 # Use Debian system perl so apt lib*-perl packages are on @INC (matches install-debian).
 ARG BULK_TAG=master
 ARG CONFIG_TAG=master
+ARG INSTALL_DEBIAN_TAG=master
 
 FROM debian:bookworm-slim
 
 ARG BULK_TAG
 ARG CONFIG_TAG
+ARG INSTALL_DEBIAN_TAG
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -100,10 +102,10 @@ RUN apt-get update \
  && test -f /ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup/production.yml \
  && chmod -R 755 /ctsms/bulk_processor \
  && chmod -R 777 /ctsms/bulk_processor/output \
- && curl -fsSL -o /ctsms/ecrfdataexport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/master/ecrfdataexport.sh \
- && curl -fsSL -o /ctsms/ecrfdataimport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/master/ecrfdataimport.sh \
- && curl -fsSL -o /ctsms/inquirydataexport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/master/inquirydataexport.sh \
- && curl -fsSL -o /ctsms/inquirydataimport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/master/inquirydataimport.sh \
+ && curl -fsSL -o /ctsms/ecrfdataexport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/ecrfdataexport.sh \
+ && curl -fsSL -o /ctsms/ecrfdataimport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/ecrfdataimport.sh \
+ && curl -fsSL -o /ctsms/inquirydataexport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/inquirydataexport.sh \
+ && curl -fsSL -o /ctsms/inquirydataimport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/inquirydataimport.sh \
  && chmod 755 /ctsms/*.sh \
  && apt-get purge -y default-jre-headless \
  && apt-get autoremove -y --purge \
