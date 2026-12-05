@@ -4,6 +4,7 @@ ARG CTSMS_TAG=master
 ARG CONFIG_TAG=master
 ARG MASTER_DATA_TAG=master
 ARG BULK_TAG=master
+ARG INSTALL_DEBIAN_TAG=master
 
 ############################
 # Build WAR + schema SQL
@@ -18,7 +19,11 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-RUN git clone --depth 1 --branch "${CTSMS_TAG}" https://github.com/phoenixctms/ctsms.git ctsms
+# fetch by ref, so CTSMS_TAG can also be a commit (CI passes the resolved commit: a moved branch
+# then changes this step and the build cache does not keep an old checkout)
+RUN git init -q ctsms \
+ && git -C ctsms fetch -q --depth 1 https://github.com/phoenixctms/ctsms.git "${CTSMS_TAG}" \
+ && git -C ctsms checkout -q FETCH_HEAD
 
 WORKDIR /src/ctsms
 RUN VERSION="$(grep -oP '<application.version>\K[^<]+' pom.xml)" \
@@ -39,6 +44,7 @@ RUN VERSION="$(grep -oP '<application.version>\K[^<]+' pom.xml)" \
 ############################
 FROM eclipse-temurin:21-jdk-jammy AS migrate
 
+ARG INSTALL_DEBIAN_TAG
 COPY --from=build /src/ctsms/web/target /wars
 COPY --from=build /tmp/version.txt /tmp/version.txt
 
@@ -47,7 +53,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && VERSION="$(cat /tmp/version.txt)" \
  && curl -fsSL -o /tmp/jakartaee-migration.tgz \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/tomcat/jakartaee-migration-1.0.8-bin.tar.gz \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/tomcat/jakartaee-migration-1.0.8-bin.tar.gz \
  && mkdir -p /opt \
  && tar -xzf /tmp/jakartaee-migration.tgz -C /opt \
  && /opt/jakartaee-migration-1.0.8/bin/migrate.sh \
@@ -62,6 +68,7 @@ FROM tomcat:10.1-jre21-temurin-jammy
 ARG CONFIG_TAG
 ARG MASTER_DATA_TAG
 ARG BULK_TAG
+ARG INSTALL_DEBIAN_TAG
 ENV DEBIAN_FRONTEND=noninteractive \
     CTSMS_PROPERTIES=/ctsms/properties \
     CTSMS_JAVA=/ctsms/java \
@@ -176,17 +183,17 @@ RUN curl -fsSL -o /tmp/config.tar.gz \
  && chmod -R 777 /ctsms/bulk_processor/output \
  && test -f /ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/ETL/EcrfExporter/process.pl \
  && curl -fsSL -o /ctsms/dbtool.sh \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/dbtool.sh \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/dbtool.sh \
  && curl -fsSL -o /ctsms/clearcache.sh \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/clearcache.sh \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/clearcache.sh \
  && curl -fsSL -o /ctsms/ecrfdataexport.sh \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/ecrfdataexport.sh \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/ecrfdataexport.sh \
  && curl -fsSL -o /ctsms/ecrfdataimport.sh \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/ecrfdataimport.sh \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/ecrfdataimport.sh \
  && curl -fsSL -o /ctsms/inquirydataexport.sh \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/inquirydataexport.sh \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/inquirydataexport.sh \
  && curl -fsSL -o /ctsms/inquirydataimport.sh \
-      https://raw.githubusercontent.com/phoenixctms/install-debian/master/inquirydataimport.sh \
+      https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/inquirydataimport.sh \
  && sed -r -i 's|-Xms[^ ]+|-Xms512m|' /ctsms/dbtool.sh \
  && sed -r -i 's|-Xmx[^ ]+|-Xmx1536m|' /ctsms/dbtool.sh \
  && sed -r -i 's|-Xss[^ ]+|-Xss256k|' /ctsms/dbtool.sh \

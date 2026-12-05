@@ -14,27 +14,14 @@ if [ -z "$init_id" ]; then
   exit 1
 fi
 
-status=""
-waited=0
-while :; do
-  status="$(docker inspect -f '{{.State.Status}}' "$init_id" 2>/dev/null || true)"
-  if [ "$status" = "exited" ] || [ "$status" = "dead" ]; then
-    break
-  fi
-  if [ "$waited" -ge "$timeout_secs" ]; then
-    break
-  fi
-  echo "waiting for db-init... (${waited}s, ${status:-unknown})"
-  sleep 10
-  waited=$((waited + 10))
-done
+# docker wait blocks until the container has exited and prints its exit code
+code="$(timeout "$timeout_secs" docker wait "$init_id" | tr -d '[:space:]')" || code=""
 
 docker compose logs db-init | tee "$log_file"
-if [ "$status" != "exited" ]; then
-  echo "db-init did not finish within ${timeout_secs}s (status ${status:-unknown})" >&2
+if [ -z "$code" ]; then
+  echo "db-init did not finish within ${timeout_secs}s" >&2
   exit 1
 fi
-code="$(docker inspect -f '{{.State.ExitCode}}' "$init_id" | tr -d '[:space:]')"
 if [ "$code" != "0" ]; then
   echo "db-init exited with status ${code}" >&2
   exit 1
