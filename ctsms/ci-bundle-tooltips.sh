@@ -35,6 +35,7 @@ bash ctsms/ci-wait-db-init.sh 1200 /tmp/phoenix-db-init.log
 docker run --rm \
   --network phoenixctms_default \
   -v phoenixctms_credentials:/credentials:ro \
+  -v phoenixctms_secrets:/ctsms/secrets:ro \
   -v "${out}:/ctsms/build/ctsms/web/src/main/webapp/resources/images/tooltips" \
   -v "${root}/ctsms/render-tooltips.sh:/render-tooltips.sh:ro" \
   -e PHOENIX_DBSERVER=db \
