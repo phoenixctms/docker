@@ -80,7 +80,7 @@ USER root
 # JobService runs perl ETL scripts in this container (same layout as install-debian).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      curl ca-certificates postgresql-client bash coreutils unzip zip \
+      curl ca-certificates postgresql-client bash coreutils unzip \
       perl \
       libarchive-zip-perl \
       libconfig-any-perl \

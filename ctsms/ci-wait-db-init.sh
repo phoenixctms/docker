@@ -1,7 +1,7 @@
 #!/bin/bash
 # CI helper: wait until the db-init container of the compose stack has exited, print its log and fail unless it
 # exited with 0. db-init writes its credentials ("Username: phoenix") before it creates the users, so that line does
-# not mean it is finished: a step started then (e.g. render-tooltips.sh creating the Signup users) races with it.
+# not mean it is finished: a step started then (e.g. a login as one of them) races with it.
 # Usage: ci-wait-db-init.sh [timeout seconds, default 1200] [log file, default /tmp/phoenix-db-init.log]
 set -euo pipefail
 
