@@ -158,8 +158,6 @@ See [`.env.example`](.env.example). Important ones:
 
 ## Architecture notes
 
-- State-diagram tooltip PNGs (all languages) are rendered by bulk-processor `render.sh` in the image publish job, after init, and stored in that WAR. One REST user (`my_department_signup_en`) serves all languages: each `settings_xx.cfg` sends its locale as `Accept-Language`. Graphviz and the Noto fonts are installed only for that step; Graphviz, gnuplot, ImageMagick, and Ghostscript are not installed in the runtime images.
-- State-diagram tooltip PNGs (English and German) are rendered by bulk-processor `render.sh` in the image publish job, after init, and stored in that WAR. Graphviz, gnuplot, ImageMagick, and Ghostscript are not installed in the runtime images.
 - Schema SQL is generated at image build time and applied by `db-migrate` on first start.
 - Master-data load and user creation run once in `db-init` (skips when the `phoenix` user or init marker is already present). A later start still creates any missing `my_department_signup_{en,de,es}` user.
 - Perl bulk-processor is installed in the `ctsms` image so JobService can exec `process.pl` locally.

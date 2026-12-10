@@ -116,8 +116,8 @@ cron_password_from_credentials() {
 # - config-default install/sql (e.g. the site names and the site jobs, which need a user as their author).
 post_user_steps() {
   local cron_password
-  # the database password as secret (volume secrets), for config values secret:database_password (e.g. the Render
-  # config of config-default); kept in step with PHOENIX_DBPASS:
+  # the database password as secret (volume secrets), for config values secret:database_password;
+  # kept in step with PHOENIX_DBPASS:
   local secrets_dir="${CTSMS_SECRETS:-/ctsms/secrets}"
   if [ ! -f "$secrets_dir/database_password" ] || [ "$(cat "$secrets_dir/database_password")" != "$PHOENIX_DBPASS" ]; then
     (umask 077 && printf '%s' "$PHOENIX_DBPASS" > "$secrets_dir/database_password")

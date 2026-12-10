@@ -101,16 +101,15 @@ jobs:
             type=sha,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build ctsms image
+      - name: Build and push ctsms image
         id: build
         uses: docker/build-push-action@v6
         with:
           context: ./ctsms
-          load: ${{ github.event_name != 'pull_request' }}
-          push: false
+          push: ${{ github.event_name != 'pull_request' }}
           provenance: false
           sbom: false
-          tags: phoenixctms-ctsms:ci
+          tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             CTSMS_TAG=${{ needs.refs.outputs.ctsms }}
@@ -121,31 +120,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Render tooltips and push ctsms image
-        if: github.event_name != 'pull_request'
-        id: publish
-        env:
-          TAGS: ${{ steps.meta.outputs.tags }}
-          PHOENIX_CTSMS_IMAGE: phoenixctms-ctsms:ci
-        run: |
-          set -euo pipefail
-          bash ctsms/ci-bundle-tooltips.sh
-          digest=""
-          while IFS= read -r tag; do
-            [ -n "$tag" ] || continue
-            docker tag phoenixctms-ctsms:bundled "$tag"
-            out="$(docker push "$tag" 2>&1)"
-            printf '%s\n' "$out"
-            d="$(printf '%s\n' "$out" | awk '/digest: /{print $3}' | tail -n 1)"
-            if [ -n "$d" ]; then
-              digest="$d"
-            fi
-          done <<< "$TAGS"
-          test -n "$digest"
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
-
     outputs:
-      image_digest: ${{ steps.publish.outputs.digest || steps.build.outputs.digest }}
+      image_digest: ${{ steps.build.outputs.digest }}
 
   build-signup:
     needs: [refs]
