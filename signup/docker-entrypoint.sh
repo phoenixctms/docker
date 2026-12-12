@@ -48,10 +48,13 @@ if [ ! -f "$CRED" ]; then
   exit 1
 fi
 
-REDIS_SERVER="${PHOENIX_REDIS_HOST}:${PHOENIX_REDIS_PORT}" perl -i -pe '
+REDIS_SERVER="${PHOENIX_REDIS_HOST}:${PHOENIX_REDIS_PORT}" COOKIE_SECURE="${PHOENIX_SIGNUP_COOKIE_SECURE:-0}" perl -i -pe '
   if (/^(\s*)sock:/) { $_ = "$1server: \"$ENV{REDIS_SERVER}\"\n"; }
   elsif (/^(\s*)server:/) { $_ = "$1server: \"$ENV{REDIS_SERVER}\"\n"; }
   elsif (/^logger:/) { $_ = "logger: \"console\"\n"; }
+  # the container serves plain http (port 3000): a Secure session cookie would not come back from a browser on
+  # another machine. PHOENIX_SIGNUP_COOKIE_SECURE=1 keeps it, for a TLS proxy in front.
+  elsif (/^session_secure:/) { $_ = "session_secure: $ENV{COOKIE_SECURE}\n"; }
 ' "$PROD"
 
 tmp="$(mktemp)"

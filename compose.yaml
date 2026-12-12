@@ -149,6 +149,8 @@ services:
       PHOENIX_PUBLIC_URL: ${PHOENIX_PUBLIC_URL:-http://localhost:8888}
       # the name of this Signup in ctsms (site module, signup settings tab), whose settings it fetches
       PHOENIX_SIGNUP_INSTANCE_NAME: ${PHOENIX_SIGNUP_INSTANCE_NAME:-signup}
+      # 1: Secure session cookie, for Signup behind a TLS proxy (the container itself serves plain http)
+      PHOENIX_SIGNUP_COOKIE_SECURE: ${PHOENIX_SIGNUP_COOKIE_SECURE:-0}
       # secret:<name> values in the Signup config files (e.g. signup/<name>)
       CTSMS_SECRETS: /ctsms/secrets
     volumes:
