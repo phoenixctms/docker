@@ -153,6 +153,7 @@ See [`.env.example`](.env.example). Important ones:
 | `PHOENIX_SIGNUP_INSTANCE_NAME` | `signup` | Name of this Signup in ctsms (Site module, *Signup settings* tab); its settings there are laid over `settings.yml` |
 | `PHOENIX_SIGNUP` | `true` | Start Signup and Redis with `docker compose up` |
 | `PHOENIX_SIGNUP_HTTP_PORT` | `3000` | Host port for Signup |
+| `PHOENIX_SIGNUP_COOKIE_SECURE` | `0` | `1`: the Signup session cookie gets the `Secure` flag, for Signup behind a TLS proxy (the container serves plain http) |
 | `PHOENIX_CTSMS_IMAGE` | `phoenixctms/ctsms:latest` | Override the Java image (e.g. GHCR) |
 | `PHOENIX_SIGNUP_IMAGE` | `phoenixctms/signup:latest` | Override the Signup image (e.g. GHCR) |
 
