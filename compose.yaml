@@ -81,7 +81,7 @@ services:
       - external_files:/ctsms/external_files
       - credentials:/credentials
       - secrets:/ctsms/secrets
-      - bulk_output:/ctsms/bulk_processor/output
+      - bulk_output:/var/lib/ctsms/bulk_processor
     ports:
       - "${PHOENIX_CTSMS_BIND_ADDRESS:-127.0.0.1}:${PHOENIX_CTSMS_HTTP_PORT:-8888}:8080"
     healthcheck:
@@ -155,7 +155,7 @@ services:
       CTSMS_SECRETS: /ctsms/secrets
     volumes:
       - external_files:/ctsms/external_files
-      - bulk_output:/ctsms/bulk_processor/output
+      - bulk_output:/var/lib/ctsms/bulk_processor
       - credentials:/credentials:ro
       - secrets:/ctsms/secrets:ro
     ports:
