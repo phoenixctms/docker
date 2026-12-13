@@ -148,7 +148,7 @@ RUN apt-get update \
  && apt-get autoremove -y --purge \
  && rm -rf /var/lib/apt/lists/* \
  && rm -rf "${CATALINA_BASE}/webapps/*" \
- && mkdir -p /ctsms/external_files /ctsms/master_data /ctsms/db /credentials /ctsms/bulk_processor/output /ctsms/secrets/cron \
+ && mkdir -p /ctsms/external_files /ctsms/master_data /ctsms/db /credentials /ctsms/bulk_processor /var/lib/ctsms/bulk_processor /ctsms/secrets/cron \
  && chmod 750 /ctsms/secrets && chmod 700 /ctsms/secrets/cron
 
 # Application WAR
@@ -178,9 +178,9 @@ RUN curl -fsSL -o /tmp/config.tar.gz \
  && rm -f /tmp/bulk-processor.tar.gz \
  && perl /ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/minify.pl \
       --folder=/ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup \
- && mkdir -p /ctsms/bulk_processor/output \
+ && mkdir -p /var/lib/ctsms/bulk_processor \
  && chmod -R 755 /ctsms/bulk_processor \
- && chmod -R 777 /ctsms/bulk_processor/output \
+ && chmod -R 777 /var/lib/ctsms/bulk_processor \
  && test -f /ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/ETL/EcrfExporter/process.pl \
  && curl -fsSL -o /ctsms/dbtool.sh \
       https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/dbtool.sh \

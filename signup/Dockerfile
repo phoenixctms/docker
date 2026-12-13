@@ -90,7 +90,7 @@ RUN apt-get update \
       "https://github.com/phoenixctms/config-default/archive/${CONFIG_TAG}.tar.gz" \
  && tar -xzf /tmp/config.tar.gz -C /ctsms --strip-components 1 \
  && rm -f /tmp/config.tar.gz \
- && mkdir -p /ctsms/bulk_processor/output \
+ && mkdir -p /ctsms/bulk_processor /var/lib/ctsms/bulk_processor \
  && curl -fsSL -o /tmp/bulk-processor.tar.gz \
       "https://github.com/phoenixctms/bulk-processor/archive/${BULK_TAG}.tar.gz" \
  && tar -xzf /tmp/bulk-processor.tar.gz -C /ctsms/bulk_processor --strip-components 1 \
@@ -101,7 +101,7 @@ RUN apt-get update \
  && test -f /ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup/config.cfg \
  && test -f /ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup/production.yml \
  && chmod -R 755 /ctsms/bulk_processor \
- && chmod -R 777 /ctsms/bulk_processor/output \
+ && chmod -R 777 /var/lib/ctsms/bulk_processor \
  && curl -fsSL -o /ctsms/ecrfdataexport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/ecrfdataexport.sh \
  && curl -fsSL -o /ctsms/ecrfdataimport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/ecrfdataimport.sh \
  && curl -fsSL -o /ctsms/inquirydataexport.sh https://raw.githubusercontent.com/phoenixctms/install-debian/${INSTALL_DEBIAN_TAG}/inquirydataexport.sh \
