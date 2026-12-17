@@ -129,6 +129,12 @@ Signup calls the ctsms REST API as `my_department_signup_en`, `my_department_sig
 
 Signup also fetches its settings saved in ctsms (Site module, *Signup settings* tab) by its signup instance name, `PHOENIX_SIGNUP_INSTANCE_NAME` (default `signup`), and lays them over its `settings.yml`. Values like `secret:signup/<name>` in its config files are read from the `signup_secrets` volume (mounted read-only); the other secrets are not visible to Signup.
 
+Secrets stored by hand as `signup/<name>` before the `signup_secrets` volume existed are in the old `secrets` volume. After the first start with the new version, copy them once:
+
+```bash
+docker run --rm -v phoenixctms_secrets:/old:ro -v phoenixctms_signup_secrets:/new alpine sh -c 'cp -an /old/signup/. /new/'
+```
+
 ## Environment variables
 
 See [`.env.example`](.env.example). Important ones:

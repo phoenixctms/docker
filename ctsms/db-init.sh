@@ -85,12 +85,16 @@ ensure_signup_users() {
     if user_exists "$name"; then
       if [ ! -f "$secret" ]; then
         # created by an earlier version of this script, with the user name as password
-        printf 'username=%s\npassword=%s\n' "$name" "$name" | run_dbtool -ss "signup/${name}"
+        if ! printf 'username=%s\npassword=%s\n' "$name" "$name" | run_dbtool -ss "signup/${name}"; then
+          problem "the login of signup user ${name} could not be stored."
+          continue
+        fi
         echo "WARNING: the password of ${name} is its user name. Please change it in the User module; Signup gets the new one." >&2
       fi
       continue
     fi
     if [ -f "$secret" ] && [ -f "$MARKER" ]; then
+      echo "Signup user ${name} was deleted and is not created again (to create it, delete ${secret} first)."
       continue
     fi
     if [ -z "$dept_pass" ]; then
@@ -100,7 +104,10 @@ ensure_signup_users() {
     echo "Creating signup user ${name}..."
     if [ ! -f "$secret" ]; then
       password="$(rand_string 'a-zA-Z0-9' 32)"
-      printf 'username=%s\npassword=%s\n' "$name" "$password" | run_dbtool -ss "signup/${name}"
+      if ! printf 'username=%s\npassword=%s\n' "$name" "$password" | run_dbtool -ss "signup/${name}"; then
+        problem "the login of signup user ${name} could not be stored, the user is not created."
+        continue
+      fi
     fi
     password="$(sed -n 's/^password=//p' "$secret" | head -n 1)"
     if ! run_dbtool -cu -dlk my_department -dp "$dept_pass" -u "$name" -p "$password" -ul "$lang" -pp "$perms"; then
