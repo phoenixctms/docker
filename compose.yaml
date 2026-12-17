@@ -81,6 +81,7 @@ services:
       - external_files:/ctsms/external_files
       - credentials:/credentials
       - secrets:/ctsms/secrets
+      - signup_secrets:/ctsms/secrets/signup
       - bulk_output:/var/lib/ctsms/bulk_processor
     ports:
       - "${PHOENIX_CTSMS_BIND_ADDRESS:-127.0.0.1}:${PHOENIX_CTSMS_HTTP_PORT:-8888}:8080"
@@ -124,6 +125,7 @@ services:
       - external_files:/ctsms/external_files
       - credentials:/credentials
       - secrets:/ctsms/secrets
+      - signup_secrets:/ctsms/secrets/signup
     entrypoint: ["/usr/local/bin/db-init.sh"]
     restart: "no"
 
@@ -154,10 +156,9 @@ services:
       # secret:<name> values in the Signup config files (e.g. signup/<name>)
       CTSMS_SECRETS: /ctsms/secrets
     volumes:
-      - external_files:/ctsms/external_files
       - bulk_output:/var/lib/ctsms/bulk_processor
-      - credentials:/credentials:ro
-      - secrets:/ctsms/secrets:ro
+      # the logins of the signup users only: Signup is public, so no admin password, database password or uploaded file here
+      - signup_secrets:/ctsms/secrets/signup:ro
     ports:
       - "${PHOENIX_CTSMS_BIND_ADDRESS:-127.0.0.1}:${PHOENIX_SIGNUP_HTTP_PORT:-3000}:3000"
     healthcheck:
@@ -173,3 +174,4 @@ volumes:
   credentials:
   bulk_output:
   secrets:
+  signup_secrets:

@@ -148,8 +148,8 @@ RUN apt-get update \
  && apt-get autoremove -y --purge \
  && rm -rf /var/lib/apt/lists/* \
  && rm -rf "${CATALINA_BASE}/webapps/*" \
- && mkdir -p /ctsms/external_files /ctsms/master_data /ctsms/db /credentials /ctsms/bulk_processor /var/lib/ctsms/bulk_processor /ctsms/secrets/cron \
- && chmod 750 /ctsms/secrets && chmod 700 /ctsms/secrets/cron
+ && mkdir -p /ctsms/external_files /ctsms/master_data /ctsms/db /credentials /ctsms/bulk_processor /var/lib/ctsms/bulk_processor /ctsms/secrets/cron /ctsms/secrets/signup \
+ && chmod 750 /ctsms/secrets && chmod 700 /ctsms/secrets/cron /ctsms/secrets/signup
 
 # Application WAR
 COPY --from=migrate /wars/ROOT.war ${CATALINA_BASE}/webapps/ROOT.war
