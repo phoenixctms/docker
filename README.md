@@ -52,9 +52,6 @@ Username: phoenix
 Password: ...
 Department passphrase (my_department): ...
 Cron user password (my_department_cron): ...
-Signup service user (en): my_department_signup_en / my_department_signup_en
-Signup service user (de): my_department_signup_de / my_department_signup_de
-Signup service user (es): my_department_signup_es / my_department_signup_es
 Init finished. Credentials written to /credentials/login.txt
 Signup: http://localhost:3000
 ```
@@ -128,9 +125,9 @@ Open http://localhost:3000 (or `PHOENIX_SIGNUP_HTTP_PORT`). There is no browser 
 
 Set `PHOENIX_SIGNUP=false` and remove the `COMPOSE_PROFILES=signup` line from `.env` to leave Signup and Redis stopped. The installer keeps that line matched to `PHOENIX_SIGNUP`.
 
-Signup calls the ctsms REST API as `my_department_signup_en`, `my_department_signup_de`, and `my_department_signup_es` (password equals the username). `config.cfg` in the container is pointed at Redis. Signup waits until `db-init` has finished.
+Signup calls the ctsms REST API as `my_department_signup_en`, `my_department_signup_de`, and `my_department_signup_es` (random passwords). `db-init` stores their logins in the `signup_secrets` volume (`/ctsms/secrets/signup/<user>`); after a password change in the User module ctsms updates them there. Installations created before had the username as password: please change it. `config.cfg` in the container is pointed at Redis. Signup waits until `db-init` has finished.
 
-Signup also fetches its settings saved in ctsms (Site module, *Signup settings* tab) by its signup instance name, `PHOENIX_SIGNUP_INSTANCE_NAME` (default `signup`), and lays them over its `settings.yml`. Values like `secret:signup/<name>` in its config files are read from the `secrets` volume (mounted read-only).
+Signup also fetches its settings saved in ctsms (Site module, *Signup settings* tab) by its signup instance name, `PHOENIX_SIGNUP_INSTANCE_NAME` (default `signup`), and lays them over its `settings.yml`. Values like `secret:signup/<name>` in its config files are read from the `signup_secrets` volume (mounted read-only); the other secrets are not visible to Signup.
 
 ## Environment variables
 
@@ -160,7 +157,7 @@ See [`.env.example`](.env.example). Important ones:
 ## Architecture notes
 
 - Schema SQL is generated at image build time and applied by `db-migrate` on first start.
-- Master-data load and user creation run once in `db-init` (skips when the `phoenix` user or init marker is already present). A later start still creates any missing `my_department_signup_{en,de,es}` user.
+- Master-data load and user creation run once in `db-init` (skipped once the init marker in `external_files` is written; an interrupted run is continued by the next start). A later start still creates `my_department_signup_{en,de,es}` for an installation that never had them.
 - Perl bulk-processor is installed in the `ctsms` image so JobService can exec `process.pl` locally.
 - Redis starts with Signup when `PHOENIX_SIGNUP` is true. The Java service does not connect to it. Signup uses it for Dancer sessions.
 

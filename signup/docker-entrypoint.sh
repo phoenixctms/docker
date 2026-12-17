@@ -12,7 +12,6 @@ SIGNUP_DIR=/ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup
 CFG="${SIGNUP_DIR}/config.cfg"
 PROD="${SIGNUP_DIR}/production.yml"
 SETTINGS="${SIGNUP_DIR}/settings.yml"
-CRED=/credentials/login.txt
 
 for f in "$CFG" "$PROD" "$SETTINGS"; do
   if [ ! -f "$f" ]; then
@@ -43,10 +42,12 @@ set_cfg ctsmsrestapi_password ""
 set_cfg ctsmsrestapi_realm "api"
 set_cfg screenloglevel "INFO"
 
-if [ ! -f "$CRED" ]; then
-  echo "Missing ${CRED}. db-init must finish before Signup starts." >&2
-  exit 1
-fi
+# the logins of the signup users, stored by db-init
+for secret in "${CTSMS_SECRETS:-/ctsms/secrets}"/signup/my_department_signup_*; do
+  [ -f "$secret" ] || continue
+  name="$(basename "$secret")"
+  sed -r -i "s|^( +)password: '${name}'|\\1secret: 'signup/${name}'|" "$SETTINGS"
+done
 
 REDIS_SERVER="${PHOENIX_REDIS_HOST}:${PHOENIX_REDIS_PORT}" COOKIE_SECURE="${PHOENIX_SIGNUP_COOKIE_SECURE:-0}" perl -i -pe '
   if (/^(\s*)sock:/) { $_ = "$1server: \"$ENV{REDIS_SERVER}\"\n"; }
