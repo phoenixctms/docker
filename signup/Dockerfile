@@ -119,4 +119,4 @@ COPY signup.psgi /ctsms/signup.psgi
 WORKDIR /ctsms/bulk_processor
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 # each worker loads the app itself (no --preload-app): the connections to Redis and ctsms must not be shared
-CMD ["starman", "--listen", ":3000", "--workers", "4", "/ctsms/signup.psgi"]
+CMD ["starman", "--listen", "0.0.0.0:3000", "--workers", "4", "/ctsms/signup.psgi"]
