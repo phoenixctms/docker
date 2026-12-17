@@ -65,6 +65,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libtemplate-perl \
     libdancer-perl \
     libplack-perl \
+    starman \
     libredis-perl \
     libgd-perl \
     libsys-cpuaffinity-perl \
@@ -113,7 +114,9 @@ RUN apt-get update \
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
+COPY signup.psgi /ctsms/signup.psgi
 
 WORKDIR /ctsms/bulk_processor
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-CMD ["perl", "/ctsms/bulk_processor/CTSMS/BulkProcessor/Projects/WebApps/Signup/app.pl"]
+# each worker loads the app itself (no --preload-app): the connections to Redis and ctsms must not be shared
+CMD ["starman", "--listen", ":3000", "--workers", "4", "/ctsms/signup.psgi"]
