@@ -6,7 +6,7 @@ set -euo pipefail
 : "${PHOENIX_DBUSER:=ctsms}"
 : "${PHOENIX_DBNAME:=ctsms}"
 : "${PHOENIX_DBPASS:=ctsms}"
-: "${PHOENIX_DEFAULT_LOCALE:=en}"
+: "${PHOENIX_DEFAULT_LOCALE:=}"
 : "${PHOENIX_DEMO_DATA:=false}"
 : "${PHOENIX_TITLE_DATA:=false}"
 : "${PHOENIX_BANK_DATA:=false}"
