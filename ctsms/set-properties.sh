@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-: "${PHOENIX_DEFAULT_LOCALE:=en}"
+: "${PHOENIX_DEFAULT_LOCALE:=}"
 : "${PHOENIX_DBSERVER:=db}"
 : "${PHOENIX_DBPORT:=5432}"
 : "${PHOENIX_DBUSER:=ctsms}"
