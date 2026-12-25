@@ -151,7 +151,7 @@ post_user_steps() {
       problem "the JWT of the cron user could not be stored: run /ctsms/dbtool.sh -cjwt cron/my_department -u my_department_cron"
     fi
   fi
-  # config-default install/sql again, now that users exist: e.g. the site names (L10N_TEXT), whose first revision needs a user as its author.
+  # config-default install/sql again, now that users exist: e.g. the site names (BUNDLE_TEXT), whose first revision needs a user as its author.
   # The files only insert what is missing, so the earlier run in db-migrate.sh does not matter.
   if [ -d /ctsms/install/sql ]; then
     for sql in /ctsms/install/sql/*.sql; do
