@@ -213,6 +213,9 @@ load_master_data() {
   run_dbtool -imsi /ctsms/master_data/mime.types -e ISO-8859-1
   run_dbtool -impi /ctsms/master_data/mime.types -e ISO-8859-1
   run_dbtool -imjf /ctsms/master_data/mime.types -e ISO-8859-1
+  if /ctsms/dbtool.sh -h 2>&1 | grep -q -- '-imd,'; then
+    run_dbtool -imd /ctsms/master_data/mime.types -e ISO-8859-1
+  fi
   if /ctsms/dbtool.sh -h 2>&1 | grep -q -- '-imcc'; then
     run_dbtool -imcc /ctsms/master_data/mime.types -e ISO-8859-1 || true
   fi
