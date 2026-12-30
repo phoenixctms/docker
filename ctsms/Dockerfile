@@ -35,8 +35,12 @@ RUN VERSION="$(grep -oP '<application.version>\K[^<]+' pom.xml)" \
  && echo "${COMMIT}" > /tmp/commit.txt \
  && echo "${UUID}" > /tmp/uuid.txt \
  && mvn install -DskipTests --no-transfer-progress -c \
- && mvn -f core/pom.xml org.andromda.maven.plugins:andromdapp-maven-plugin:schema -Dtasks=create --no-transfer-progress -c \
- && mvn -f core/pom.xml org.andromda.maven.plugins:andromdapp-maven-plugin:schema -Dtasks=drop --no-transfer-progress -c \
+ && if grep -q '<id>schema-scripts</id>' core/pom.xml; then \
+      mvn -f core/pom.xml exec:java@schema-scripts --no-transfer-progress -c; \
+    else \
+      mvn -f core/pom.xml org.andromda.maven.plugins:andromdapp-maven-plugin:schema -Dtasks=create --no-transfer-progress -c \
+      && mvn -f core/pom.xml org.andromda.maven.plugins:andromdapp-maven-plugin:schema -Dtasks=drop --no-transfer-progress -c; \
+    fi \
  && test -f "web/target/ctsms-${VERSION}.war"
 
 ############################
